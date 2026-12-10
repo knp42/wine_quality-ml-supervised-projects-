@@ -139,23 +139,20 @@ Grouping 5 + 6 into "medium" still left **82.5%** of the data in one bucket. The
 ## ▶️ How to reproduce
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/knp42/wine_quality-ml-supervised-projects-.git
 cd wine_quality-ml-supervised-projects-
-
-# 2. Install dependencies
-pip install pandas numpy scikit-learn imbalanced-learn matplotlib seaborn ucimlrepo jupyter
-
-# 3. Launch Jupyter and open the notebook
-jupyter notebook
+pip install -r requirements.txt
+jupyter notebook wine_quality_classification.ipynb
 ```
 
-Load the data directly from UCI:
+The notebook downloads the red wine data directly from the UCI repository, so no data file is needed.
 
-```python
-from ucimlrepo import fetch_ucirepo
-wine = fetch_ucirepo(id=186)
-X, y = wine.data.features, wine.data.targets
+## 🗂️ Repository structure
+
+```
+├── wine_quality_classification.ipynb   # Full analysis
+├── requirements.txt
+└── README.md
 ```
 
 ---
@@ -173,7 +170,7 @@ X, y = wine.data.features, wine.data.targets
 ## 🔗 Related projects
 
 - [supervised-ml-projects](https://github.com/knp42/supervised-ml-projects) — Heart Disease, Titanic and Wine Quality classification
-- [unsupervised-ml-projects](https://github.com/knp42/unsupervised-ml-projects) — unsupervised learning projects
+- [unsupervised-ml-projects](https://github.com/knp42/unsupervised-ml-projects) — customer segmentation, fraud anomaly detection, topic modeling
 - [Tableau-de-Bord-des-Ventes](https://github.com/knp42/Tableau-de-Bord-des-Ventes) — sales dashboard
 
 ---
