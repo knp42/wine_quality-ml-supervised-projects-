@@ -1,65 +1,188 @@
-# Supervised Machine Learning — Practice Projects
+# 🍷 Wine Quality Classification — Supervised Machine Learning
 
-This repository documents my hands-on learning journey in supervised machine learning, working through classic classification problems end-to-end: from raw data to model comparison and interpretation.
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-F7931E?logo=scikitlearn&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-data-150458?logo=pandas&logoColor=white)
+![Task](https://img.shields.io/badge/Task-Multiclass%20classification-6f42c1)
+![Focus](https://img.shields.io/badge/Focus-Class%20imbalance-critical)
 
-## Projects
+> Predicting the quality of red wine (score 3 → 8) from 11 physicochemical measurements — and investigating, step by step, **why a model can look good overall while completely failing on rare classes**.
 
-### 1. Heart Disease Prediction
-Binary classification predicting the presence of heart disease from clinical features (UCI Heart Disease dataset, via `ucimlrepo`).
+---
 
-- **Preprocessing:** missing value imputation (`SimpleImputer`), feature scaling (`StandardScaler`)
-- **Target handling:** binarized the original multiclass target (severity 0–4) into disease / no disease
-- **Models compared:** Logistic Regression, Random Forest, SVM
-- **Evaluation:** Accuracy, F1-score, ROC-AUC, Confusion Matrix, 5-fold Cross-Validation, ROC curve comparison
+## 📌 Table of contents
 
-### 2. Titanic Survival Prediction
-Binary classification predicting passenger survival (Titanic dataset, via `seaborn`).
+1. [Project overview](#-project-overview)
+2. [Dataset](#-dataset)
+3. [Methodology](#-methodology)
+4. [Results](#-results)
+5. [Class imbalance investigation](#-class-imbalance-investigation)
+6. [Key insights](#-key-insights)
+7. [How to reproduce](#-how-to-reproduce)
+8. [Next steps](#-next-steps)
+9. [Related projects](#-related-projects)
 
-- **Preprocessing:** separate imputation strategies for numeric (mean) vs categorical (most frequent) features, one-hot encoding
-- **Data leakage check:** identified and removed the `alive` column (a direct duplicate of the target) and redundant encoded columns (`class`, `who`, `adult_male`, `embark_town`, `deck`)
-- **Models compared:** Logistic Regression, Random Forest, SVM
-- **Evaluation:** same metrics as above, plus Random Forest feature importance analysis
-- **Key finding:** `fare` and `pclass` are correlated (r = -0.55), which explains why `fare` ranks above `pclass` in feature importance despite both representing socio-economic status
+---
 
-### 3. Wine Quality Classification
-Multiclass classification (6 classes, quality scores 3–8) predicting wine quality from physicochemical features (UCI Wine Quality dataset).
+## 🎯 Project overview
 
-- **Preprocessing:** no missing values, all-numeric features — feature scaling only, stratified train/test split (`stratify=y`) to preserve class proportions across a severely imbalanced target
-- **Multiclass-adapted metrics:** `f1_score(average='weighted')`, `roc_auc_score(multi_class='ovr')` instead of the binary defaults
-- **Models compared:** Logistic Regression, Random Forest, SVM — Random Forest won across all metrics
-- **Class imbalance investigation:** 82% of samples fall into just 2 of 6 classes (quality 5–6), with the rarest class (quality 3) having only 10 total samples. Systematically tested and compared three mitigation strategies:
-  1. **Hyperparameter tuning** (`GridSearchCV`) — minimal impact (F1 ~0.660 → ~0.660)
-  2. **`class_weight='balanced'`** — no meaningful improvement on minority classes
-  3. **SMOTE oversampling** — best result (F1 = 0.671), improved detection on moderately rare classes (4, 7), but still failed on the most extreme minority class (quality 3, only 8 real training samples)
-- **Key finding:** class regrouping (3/6 categories) was tested and rejected — grouping classes 5+6 into "medium" still left 82.5% of data in one bucket, proving the regrouping only relabels the imbalance rather than resolving it. No resampling or weighting technique can compensate for a genuine lack of real data in the rarest class.
+| | |
+|---|---|
+| **Problem** | Multiclass classification — 6 quality classes (3, 4, 5, 6, 7, 8) |
+| **Dataset** | UCI Wine Quality — red wine (1,599 samples, 11 numeric features) |
+| **Models compared** | Logistic Regression · Random Forest · SVM |
+| **Best model** | Random Forest (best on every metric) |
+| **Main challenge** | Severe class imbalance — 82.5% of samples in just 2 classes |
+| **Best weighted F1** | **0.671** (Random Forest + SMOTE) |
 
-## Methodology (applied to all projects)
+---
 
-1. Exploratory Data Analysis (EDA)
-2. Data cleaning & missing value imputation
-3. Categorical encoding (where applicable)
-4. Feature scaling
-5. Train/test split (stratified for imbalanced targets)
-6. Model training (Logistic Regression, Random Forest, SVM)
-7. Evaluation (Accuracy, F1, ROC-AUC, Confusion Matrix) — adapted for binary or multiclass
-8. 5-fold Cross-Validation for robust comparison
-9. ROC curve visualization
-10. Feature importance / model interpretation
-11. Hyperparameter tuning (`GridSearchCV`)
-12. Class imbalance handling (`class_weight`, SMOTE) — where relevant
+## 📊 Dataset
 
-## Key takeaways
+**Source:** [UCI Machine Learning Repository — Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality) (Cortez et al., 2009)
 
-- A single train/test split can give overly optimistic (or just noisy) results — cross-validation gives a more honest performance estimate, especially on smaller datasets.
-- Feature importance can be misleading when features are correlated (collinearity) — always sanity-check surprising rankings against domain knowledge.
-- False negatives matter differently depending on context: a missed diagnosis in a medical dataset is actionable and consequential, while a misclassification on a historical dataset like Titanic is not — the reasoning still transfers to real deployment scenarios.
-- Overall accuracy can mask complete failure on minority classes — always inspect the confusion matrix per class, not just the aggregate score.
-- Hyperparameter tuning, class weighting, and oversampling (SMOTE) each address imbalance differently, and none can substitute for a genuine lack of real data in an extremely rare class.
+**Features (11, all numeric, no missing values):**
+fixed acidity · volatile acidity · citric acid · residual sugar · chlorides · free sulfur dioxide · total sulfur dioxide · density · pH · sulphates · alcohol
 
-## Tools
+**Target:** `quality`, a sensory score given by wine experts.
 
-Python · pandas · scikit-learn · matplotlib · seaborn
+### Class distribution — the core difficulty
 
-## Author
+| Quality | Samples | Share |
+|:---:|---:|---:|
+| 3 | 10 | 0.6% |
+| 4 | 53 | 3.3% |
+| **5** | **681** | **42.6%** |
+| **6** | **638** | **39.9%** |
+| 7 | 199 | 12.4% |
+| 8 | 18 | 1.1% |
+| **Total** | **1,599** | 100% |
 
-Learning project — feedback and suggestions welcome!
+➡️ Classes 5 and 6 alone represent **82.5%** of the data, while class 3 has only **10 samples in total** (8 in the training set).
+
+---
+
+## 🛠️ Methodology
+
+```
+EDA ──► Scaling ──► Stratified split ──► Training (3 models) ──► Multiclass evaluation
+                                                                       │
+                     Imbalance handling ◄── Hyperparameter tuning ◄────┘
+```
+
+1. **Exploratory Data Analysis** — distributions, correlations, target imbalance
+2. **Preprocessing** — no missing values and only numeric features, so scaling only (`StandardScaler`)
+3. **Stratified train/test split** (`stratify=y`) — keeps class proportions identical in train and test, which is critical when a class has only 10 samples
+4. **Model training** — Logistic Regression, Random Forest, SVM
+5. **Multiclass-adapted evaluation**
+   - `f1_score(average='weighted')` instead of the binary default
+   - `roc_auc_score(multi_class='ovr')` (one-vs-rest)
+   - Per-class confusion matrix
+   - 5-fold cross-validation
+6. **Hyperparameter tuning** — `GridSearchCV`
+7. **Class imbalance handling** — `class_weight='balanced'`, SMOTE, class regrouping
+
+---
+
+## 🏆 Results
+
+### Model comparison
+
+| Model | Result |
+|---|---|
+| Logistic Regression | Compared |
+| SVM | Compared |
+| **Random Forest** | ✅ **Best on all metrics** (accuracy, weighted F1, ROC-AUC) |
+
+### Imbalance strategies (Random Forest)
+
+| Strategy | Weighted F1 | Effect on minority classes |
+|---|:---:|---|
+| Baseline Random Forest | ~0.660 | Majority classes well predicted, rare classes missed |
+| + `GridSearchCV` tuning | ~0.660 | ❌ No measurable gain |
+| + `class_weight='balanced'` | ≈ baseline | ❌ No meaningful improvement on rare classes |
+| **+ SMOTE oversampling** | **0.671** | ✅ Better detection of classes 4 and 7 — ❌ still fails on class 3 |
+| Class regrouping (3 categories) | — | ❌ Rejected: "medium" still holds 82.5% of the data |
+
+---
+
+## 🔬 Class imbalance investigation
+
+This is the heart of the project. Three mitigation strategies were tested **systematically**, then compared:
+
+**1. Hyperparameter tuning (`GridSearchCV`)**
+Minimal impact (F1 ~0.660 → ~0.660). Tuning optimizes the model, but it cannot create information that does not exist in the data.
+
+**2. Class weighting (`class_weight='balanced'`)**
+Penalizes errors on rare classes more heavily. No meaningful improvement here: with so few examples, the model has nothing solid to learn from, however much weight they get.
+
+**3. SMOTE oversampling** — *best result*
+Generates synthetic minority samples by interpolating between existing ones. F1 reached **0.671**, with better detection of the moderately rare classes (4 and 7). But it still failed on class 3: interpolating between only 8 real points does not produce a representative picture of that class.
+
+**4. Class regrouping (low / medium / high) — tested and rejected**
+Grouping 5 + 6 into "medium" still left **82.5%** of the data in one bucket. The regrouping only *relabels* the imbalance; it does not resolve it.
+
+> **Conclusion:** No resampling or weighting technique can compensate for a genuine lack of real data in the rarest class.
+
+---
+
+## 💡 Key insights
+
+- **Overall accuracy can hide total failure on minority classes.** Always inspect the per-class confusion matrix, not just the aggregate score.
+- **Multiclass problems need adapted metrics:** weighted F1 and one-vs-rest ROC-AUC, not binary defaults.
+- **Stratification is essential** when some classes have only a handful of samples; otherwise, a class may be missing from the test set altogether.
+- **Tuning, weighting and oversampling each address imbalance differently**, and none of them replaces real data.
+- **Business framing matters:** for a winery, failing to detect very poor (3) or excellent (8) wines is precisely the costly error. A model that is "82% right" on average may still be useless for that purpose.
+
+---
+
+## ▶️ How to reproduce
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/knp42/wine_quality-ml-supervised-projects-.git
+cd wine_quality-ml-supervised-projects-
+
+# 2. Install dependencies
+pip install pandas numpy scikit-learn imbalanced-learn matplotlib seaborn ucimlrepo jupyter
+
+# 3. Launch Jupyter and open the notebook
+jupyter notebook
+```
+
+Load the data directly from UCI:
+
+```python
+from ucimlrepo import fetch_ucirepo
+wine = fetch_ucirepo(id=186)
+X, y = wine.data.features, wine.data.targets
+```
+
+---
+
+## 🚀 Next steps
+
+- [ ] Try gradient boosting models (XGBoost, LightGBM) with `class_weight` / `scale_pos_weight`
+- [ ] Reframe as **ordinal regression**: quality is an ordered score, not independent categories
+- [ ] Add the white wine dataset (4,898 samples) to get more examples of rare classes
+- [ ] Interpret the model with **SHAP** to explain which chemical features drive quality
+- [ ] Use macro-F1 and balanced accuracy to give more weight to rare classes in evaluation
+
+---
+
+## 🔗 Related projects
+
+- [supervised-ml-projects](https://github.com/knp42/supervised-ml-projects) — Heart Disease, Titanic and Wine Quality classification
+- [unsupervised-ml-projects](https://github.com/knp42/unsupervised-ml-projects) — unsupervised learning projects
+- [Tableau-de-Bord-des-Ventes](https://github.com/knp42/Tableau-de-Bord-des-Ventes) — sales dashboard
+
+---
+
+## 🛠️ Tools
+
+Python · pandas · NumPy · scikit-learn · imbalanced-learn (SMOTE) · matplotlib · seaborn
+
+## 👤 Author
+
+**Paulareine Kenfack** — Skills Improv (data career training)
+Feedback and suggestions welcome. Feel free to open an issue!
